@@ -1,6 +1,6 @@
 # GUÍA DE IMPLEMENTACIÓN: INICIO DE SESIÓN CON CREDENCIALES ENCRIPTADAS Y VALIDACIÓN DE ENTRADAS
 ## Asignatura: Programación Orientada a Objeto Seguro (TI3021) – Semana 12
-###Cómo evolucionar el proyecto de la Semana 11 agregando Autenticación Segura en MVC
+### Cómo evolucionar el proyecto de la Semana 11 agregando Autenticación Segura en MVC
 
 ---
 
