@@ -1,20 +1,21 @@
-import sqlite3
+import mysql.connector
 from typing import List, Optional
 from config.database import Database
 from models.receta import Receta
 
 class RecetaDAO:
     """
-    Data Access Object para la persistencia local de recetas médicas en SQLite.
+    Data Access Object para la persistencia de recetas médicas en MySQL.
     """
     def __init__(self):
         self.db = Database()
 
     def insertar(self, receta: Receta) -> Optional[int]:
         """Guarda una nueva receta y devuelve el ID generado."""
+        # MySQL Connector usa %s en vez de los marcadores ? de SQLite.
         sql = """
             INSERT INTO receta (rut_paciente, nombre_medicamento, principio_activo, dosis, indicaciones, fecha_emision)
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """
         conn = self.db.get_connection()
         try:
@@ -32,7 +33,7 @@ class RecetaDAO:
             )
             conn.commit()
             return cursor.lastrowid
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al registrar receta en BD: {e}")
             return None
         finally:
@@ -43,13 +44,14 @@ class RecetaDAO:
         sql = """
             SELECT id_receta, rut_paciente, nombre_medicamento, principio_activo, dosis, indicaciones, fecha_emision
             FROM receta
-            WHERE rut_paciente = ?
+            WHERE rut_paciente = %s
             ORDER BY id_receta DESC
         """
         conn = self.db.get_connection()
         recetas = []
         try:
-            cursor = conn.cursor()
+            # Las filas como diccionarios conservan el acceso por nombre de columna.
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(sql, (rut.strip().upper(),))
             for fila in cursor.fetchall():
                 recetas.append(Receta(
@@ -61,7 +63,7 @@ class RecetaDAO:
                     indicaciones=fila["indicaciones"],
                     fecha_emision=fila["fecha_emision"]
                 ))
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al consultar recetas: {e}")
         finally:
             conn.close()
@@ -77,7 +79,7 @@ class RecetaDAO:
         conn = self.db.get_connection()
         recetas = []
         try:
-            cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(sql)
             for fila in cursor.fetchall():
                 recetas.append(Receta(
@@ -89,7 +91,7 @@ class RecetaDAO:
                     indicaciones=fila["indicaciones"],
                     fecha_emision=fila["fecha_emision"]
                 ))
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al listar recetas: {e}")
         finally:
             conn.close()

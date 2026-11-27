@@ -1,4 +1,3 @@
-from sqlite3 import Cursor
 from config.database import Database
 from models.paciente import Paciente
 from models.departamento_dao import DepartamentoDAO
@@ -13,10 +12,11 @@ class PacienteDAO:
     def crear(paciente: Paciente) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
+            # MySQL usa %s para parámetros y dictionary=True para acceder a columnas por nombre.
+            cursor = conn.cursor(dictionary=True)
             id_depto = paciente.departamento.id_departamento if paciente.departamento else None
             cursor.execute(
-                "INSERT INTO paciente (rut, nombre, edad, prevision, id_departamento) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO paciente (rut, nombre, edad, prevision, id_departamento) VALUES (%s, %s, %s, %s, %s)",
                 (paciente.rut, paciente.nombre, paciente.edad, paciente.prevision, id_depto)
             )
             conn.commit()
@@ -32,7 +32,7 @@ class PacienteDAO:
         conn = Database().get_connection()
         pacientes = []
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute("SELECT rut, nombre, edad, prevision, id_departamento FROM paciente")
             filas = cursor.fetchall()
             for fila in filas:
@@ -51,8 +51,8 @@ class PacienteDAO:
         conn = Database().get_connection()
         paciente = None
         try:
-            cursor: Cursor = conn.cursor()
-            cursor.execute("SELECT rut, nombre, edad, prevision, id_departamento FROM paciente WHERE rut = ?", (rut.upper(),))
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("SELECT rut, nombre, edad, prevision, id_departamento FROM paciente WHERE rut = %s", (rut.upper(),))
             fila = cursor.fetchone()
             if fila:
                 departamento = None
@@ -69,10 +69,10 @@ class PacienteDAO:
     def actualizar(paciente: Paciente) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             id_depto = paciente.departamento.id_departamento if paciente.departamento else None
             cursor.execute(
-                "UPDATE paciente SET nombre = ?, edad = ?, prevision = ?, id_departamento = ? WHERE rut = ?",
+                "UPDATE paciente SET nombre = %s, edad = %s, prevision = %s, id_departamento = %s WHERE rut = %s",
                 (paciente.nombre, paciente.edad, paciente.prevision, id_depto, paciente.rut)
             )
             conn.commit()
@@ -87,8 +87,8 @@ class PacienteDAO:
     def eliminar(rut: str) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
-            cursor.execute("DELETE FROM paciente WHERE rut = ?", (rut.upper(),))
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("DELETE FROM paciente WHERE rut = %s", (rut.upper(),))
             conn.commit()
             return cursor.rowcount > 0
         except Exception as e:

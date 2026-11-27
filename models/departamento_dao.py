@@ -1,4 +1,3 @@
-from sqlite3 import Cursor
 from config.database import Database
 from models.departamento import Departamento
 
@@ -12,9 +11,10 @@ class DepartamentoDAO:
     def crear(departamento: Departamento) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
+            # MySQL usa %s para parámetros y dictionary=True para acceder a columnas por nombre.
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(
-                "INSERT INTO departamento (nombre, piso) VALUES (?, ?)",
+                "INSERT INTO departamento (nombre, piso) VALUES (%s, %s)",
                 (departamento.nombre, departamento.piso)
             )
             conn.commit()
@@ -31,7 +31,7 @@ class DepartamentoDAO:
         conn = Database().get_connection()
         departamentos = []
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute("SELECT id_departamento, nombre, piso FROM departamento")
             filas = cursor.fetchall()
             for fila in filas:
@@ -47,8 +47,8 @@ class DepartamentoDAO:
         conn = Database().get_connection()
         departamento = None
         try:
-            cursor: Cursor = conn.cursor()
-            cursor.execute("SELECT id_departamento, nombre, piso FROM departamento WHERE id_departamento = ?", (id_departamento,))
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("SELECT id_departamento, nombre, piso FROM departamento WHERE id_departamento = %s", (id_departamento,))
             fila = cursor.fetchone()
             if fila:
                 departamento = Departamento(fila['nombre'], fila['piso'], fila['id_departamento'])
@@ -64,9 +64,9 @@ class DepartamentoDAO:
             return False
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(
-                "UPDATE departamento SET nombre = ?, piso = ? WHERE id_departamento = ?",
+                "UPDATE departamento SET nombre = %s, piso = %s WHERE id_departamento = %s",
                 (departamento.nombre, departamento.piso, departamento.id_departamento)
             )
             conn.commit()
@@ -81,8 +81,8 @@ class DepartamentoDAO:
     def eliminar(id_departamento: int) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
-            cursor.execute("DELETE FROM departamento WHERE id_departamento = ?", (id_departamento,))
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("DELETE FROM departamento WHERE id_departamento = %s", (id_departamento,))
             conn.commit()
             return cursor.rowcount > 0
         except Exception as e:

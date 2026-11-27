@@ -1,5 +1,4 @@
-import sqlite3
-from sqlite3 import Cursor
+import mysql.connector
 from config.database import Database
 from config.settings import Settings
 from models.usuario import Usuario
@@ -7,26 +6,28 @@ from models.usuario import Usuario
 class UsuarioDAO:
     """
     Data Access Object para la entidad Usuario.
-    Gestiona la persistencia de cuentas y credenciales encriptadas en SQLite
-    utilizando consultas parametrizadas (?) contra SQL Injection (Bandit B608).
+    Gestiona la persistencia de cuentas y credenciales encriptadas en MySQL
+    utilizando consultas parametrizadas contra SQL Injection (Bandit B608).
     """
 
     @staticmethod
     def crear(usuario: Usuario) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
+            # MySQL usa %s para parámetros y dictionary=True para acceder a columnas por nombre.
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(
-                "INSERT INTO usuario (username, password_hash, nombre_completo, rol) VALUES (?, ?, ?, ?)",
+                "INSERT INTO usuario (username, password_hash, nombre_completo, rol) VALUES (%s, %s, %s, %s)",
                 (usuario.username, usuario.password_hash, usuario.nombre_completo, usuario.rol)
             )
             conn.commit()
             usuario.id_usuario = cursor.lastrowid
             return True
-        except sqlite3.IntegrityError:
+        # El conector MySQL tiene sus propias excepciones, distintas de sqlite3.
+        except mysql.connector.IntegrityError:
             print(f"Error: El nombre de usuario '{usuario.username}' ya se encuentra registrado.")
             return False
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al crear usuario en BD: {e}")
             return False
         finally:
@@ -39,9 +40,9 @@ class UsuarioDAO:
         conn = Database().get_connection()
         usuario = None
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(
-                "SELECT id_usuario, username, password_hash, nombre_completo, rol FROM usuario WHERE username = ?",
+                "SELECT id_usuario, username, password_hash, nombre_completo, rol FROM usuario WHERE username = %s",
                 (username.strip().lower(),)
             )
             fila = cursor.fetchone()
@@ -53,7 +54,7 @@ class UsuarioDAO:
                     rol=fila["rol"],
                     id_usuario=fila["id_usuario"]
                 )
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al consultar usuario: {e}")
         finally:
             conn.close()
@@ -64,9 +65,9 @@ class UsuarioDAO:
         conn = Database().get_connection()
         usuario = None
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(
-                "SELECT id_usuario, username, password_hash, nombre_completo, rol FROM usuario WHERE id_usuario = ?",
+                "SELECT id_usuario, username, password_hash, nombre_completo, rol FROM usuario WHERE id_usuario = %s",
                 (id_usuario,)
             )
             fila = cursor.fetchone()
@@ -78,7 +79,7 @@ class UsuarioDAO:
                     rol=fila["rol"],
                     id_usuario=fila["id_usuario"]
                 )
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al obtener usuario por ID: {e}")
         finally:
             conn.close()
@@ -89,7 +90,7 @@ class UsuarioDAO:
         conn = Database().get_connection()
         usuarios: list[Usuario] = []
         try:
-            cursor: Cursor = conn.cursor()
+            cursor = conn.cursor(dictionary=True)
             cursor.execute(
                 "SELECT id_usuario, username, password_hash, nombre_completo, rol FROM usuario ORDER BY id_usuario ASC"
             )
@@ -103,7 +104,7 @@ class UsuarioDAO:
                         id_usuario=fila["id_usuario"]
                     )
                 )
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al listar usuarios: {e}")
         finally:
             conn.close()
@@ -113,11 +114,11 @@ class UsuarioDAO:
     def eliminar(id_usuario: int) -> bool:
         conn = Database().get_connection()
         try:
-            cursor: Cursor = conn.cursor()
-            cursor.execute("DELETE FROM usuario WHERE id_usuario = ?", (id_usuario,))
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("DELETE FROM usuario WHERE id_usuario = %s", (id_usuario,))
             conn.commit()
             return cursor.rowcount > 0
-        except sqlite3.Error as e:
+        except mysql.connector.Error as e:
             print(f"Error al eliminar usuario: {e}")
             return False
         finally:
